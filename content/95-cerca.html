@@ -1,0 +1,60 @@
+---
+title: Cerca nel sito
+description: Cerca guide, ricette, città e news vegan su Vegamente.
+path: /cerca/
+noindex: 1
+---
+<section>
+  <div class="wrap" style="max-width:760px">
+    <h1>Cerca nel sito</h1>
+    <form class="search-page" action="/cerca/" method="get" role="search">
+      <input id="q" type="search" name="q" placeholder="Es. parmigiano, shampoo, Torino" aria-label="Cerca" autocomplete="off" autofocus>
+    </form>
+    <p id="status" class="meta" aria-live="polite"></p>
+    <ol id="results" class="results"></ol>
+    <noscript><p>La ricerca richiede JavaScript. Puoi usare i menu in alto per navigare per categoria.</p></noscript>
+  </div>
+</section>
+<script>
+(function(){
+  var q=document.getElementById('q'),out=document.getElementById('results'),st=document.getElementById('status'),data=null;
+  function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function stem(w){return w.length>4?w.replace(/[aeio]$/,''):w;}
+  function terms(s){return norm(s).split(/[^a-z0-9]+/).filter(function(w){return w.length>1}).map(stem);}
+  function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+  function snippet(x,ts){
+    var n=norm(x),pos=-1;
+    for(var i=0;i<ts.length&&pos<0;i++)pos=n.indexOf(ts[i]);
+    if(pos<0)return esc(x.slice(0,140))+'…';
+    var a=Math.max(0,pos-50);
+    return (a?'…':'')+esc(x.slice(a,a+160))+'…';
+  }
+  function run(){
+    var ts=terms(q.value);
+    out.innerHTML='';
+    if(!ts.length){st.textContent='';return;}
+    if(!data){st.textContent='Carico l\u2019indice…';return;}
+    var res=[];
+    data.forEach(function(p){
+      var t=norm(p.t),d=norm(p.d),x=norm(p.x),sc=0;
+      for(var i=0;i<ts.length;i++){
+        var s=0;
+        if(t.indexOf(ts[i])>-1)s+=10;
+        if(d.indexOf(ts[i])>-1)s+=5;
+        if(x.indexOf(ts[i])>-1)s+=1;
+        if(!s){sc=0;break;}
+        sc+=s;
+      }
+      if(sc)res.push([sc,p]);
+    });
+    res.sort(function(a,b){return b[0]-a[0]});
+    st.textContent=res.length?res.length+(res.length===1?' risultato':' risultati'):'Nessun risultato. Prova con una parola più semplice.';
+    out.innerHTML=res.slice(0,30).map(function(r){var p=r[1];
+      return '<li><a href="'+p.u+'"><strong>'+esc(p.t)+'</strong></a><span>'+snippet(p.x,ts)+'</span></li>';}).join('');
+  }
+  var m=location.search.match(/[?&]q=([^&]*)/);
+  if(m){try{q.value=decodeURIComponent(m[1].replace(/\+/g,' '));}catch(e){}}
+  fetch('/search.json').then(function(r){return r.json()}).then(function(j){data=j;run();});
+  q.addEventListener('input',run);
+})();
+</script>

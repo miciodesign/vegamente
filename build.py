@@ -5,7 +5,7 @@ Uso:  python3 build.py
 Ogni file in content/ ha un'intestazione YAML-like tra --- con title, description, path, nav (opzionale).
 Il corpo è HTML puro inserito nel template.
 """
-import os, re, shutil, datetime
+import os, re, shutil, datetime, json, html as htmllib
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CONTENT = os.path.join(ROOT, "content")
@@ -35,6 +35,7 @@ TEMPLATE = """<!doctype html>
 <title>{title} | Vegamente</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{site}{path}">
+{robots}
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:type" content="website">
@@ -49,6 +50,7 @@ TEMPLATE = """<!doctype html>
   <div class="wrap">
     <a class="logo" href="/" aria-label="Vegamente, home">{logo}<span class="word">vega<em>mente</em></span></a>
     <nav class="nav" aria-label="Principale">{nav}</nav>
+    <form class="search-box" action="/cerca/" method="get" role="search"><input type="search" name="q" placeholder="Cerca nel sito" aria-label="Cerca nel sito" autocomplete="off"></form>
   </div>
 </header>
 <main>
@@ -102,6 +104,7 @@ def build():
     os.makedirs(PUBLIC)
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(PUBLIC, "assets"))
     pages = []
+    index = []
     for name in sorted(os.listdir(CONTENT)):
         if not name.endswith(".html"):
             continue
@@ -111,12 +114,21 @@ def build():
         html = TEMPLATE.format(
             title=meta["title"], description=meta["description"], path=path,
             site=SITE, logo=LOGO, nav=nav_html(path), body=body, year=YEAR,
+            robots='<meta name="robots" content="noindex">' if meta.get("noindex") else "",
         )
         out_dir = os.path.join(PUBLIC, path.strip("/"))
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
             f.write(html)
+        if meta.get("noindex"):
+            continue
         pages.append(path)
+        text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", body, flags=re.S)
+        text = htmllib.unescape(re.sub(r"<[^>]+>", " ", text))
+        text = re.sub(r"\s+", " ", text).strip()[:2500]
+        index.append({"t": meta["title"], "d": meta["description"], "u": path, "x": text})
+    with open(os.path.join(PUBLIC, "search.json"), "w", encoding="utf-8") as f:
+        json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
     # file di verifica Google alla root
     for n in os.listdir(os.path.join(ROOT,"assets")):
         if n.startswith("google") and n.endswith(".html"):

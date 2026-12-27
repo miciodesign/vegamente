@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerca nel sito | Vegamente</title>
+<meta name="description" content="Cerca guide, ricette, città e news vegan su Vegamente.">
+<link rel="canonical" href="https://vegamente.it/cerca/">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Cerca nel sito">
+<meta property="og:description" content="Cerca guide, ricette, città e news vegan su Vegamente.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vegamente.it/cerca/">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="Vegamente, home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58 V32" stroke="#2F5D50" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M32 36 C31 22 20 14 7 16 C7 30 17 41 32 36 Z" fill="#2F5D50"/><path d="M32 29 C33 15 44 7 57 9 C57 23 47 34 32 29 Z" fill="#C8694A"/></svg><span class="word">vega<em>mente</em></span></a>
+    <nav class="nav" aria-label="Principale"><a href="/cibo/">Cibo</a><a href="/moda/">Moda</a><a href="/cosmetici/">Cosmetici</a><a href="/casa/">Casa</a><a href="/animali/">Animali</a><a href="/citta/">Città</a><a href="/news/">News</a><a href="/ricette/">Ricette</a><a href="/chi-siamo/">Chi siamo</a></nav>
+    <form class="search-box" action="/cerca/" method="get" role="search"><input type="search" name="q" placeholder="Cerca nel sito" aria-label="Cerca nel sito" autocomplete="off"></form>
+  </div>
+</header>
+<main>
+<section>
+  <div class="wrap" style="max-width:760px">
+    <h1>Cerca nel sito</h1>
+    <form class="search-page" action="/cerca/" method="get" role="search">
+      <input id="q" type="search" name="q" placeholder="Es. parmigiano, shampoo, Torino" aria-label="Cerca" autocomplete="off" autofocus>
+    </form>
+    <p id="status" class="meta" aria-live="polite"></p>
+    <ol id="results" class="results"></ol>
+    <noscript><p>La ricerca richiede JavaScript. Puoi usare i menu in alto per navigare per categoria.</p></noscript>
+  </div>
+</section>
+<script>
+(function(){
+  var q=document.getElementById('q'),out=document.getElementById('results'),st=document.getElementById('status'),data=null;
+  function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function stem(w){return w.length>4?w.replace(/[aeio]$/,''):w;}
+  function terms(s){return norm(s).split(/[^a-z0-9]+/).filter(function(w){return w.length>1}).map(stem);}
+  function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+  function snippet(x,ts){
+    var n=norm(x),pos=-1;
+    for(var i=0;i<ts.length&&pos<0;i++)pos=n.indexOf(ts[i]);
+    if(pos<0)return esc(x.slice(0,140))+'…';
+    var a=Math.max(0,pos-50);
+    return (a?'…':'')+esc(x.slice(a,a+160))+'…';
+  }
+  function run(){
+    var ts=terms(q.value);
+    out.innerHTML='';
+    if(!ts.length){st.textContent='';return;}
+    if(!data){st.textContent='Carico l\u2019indice…';return;}
+    var res=[];
+    data.forEach(function(p){
+      var t=norm(p.t),d=norm(p.d),x=norm(p.x),sc=0;
+      for(var i=0;i<ts.length;i++){
+        var s=0;
+        if(t.indexOf(ts[i])>-1)s+=10;
+        if(d.indexOf(ts[i])>-1)s+=5;
+        if(x.indexOf(ts[i])>-1)s+=1;
+        if(!s){sc=0;break;}
+        sc+=s;
+      }
+      if(sc)res.push([sc,p]);
+    });
+    res.sort(function(a,b){return b[0]-a[0]});
+    st.textContent=res.length?res.length+(res.length===1?' risultato':' risultati'):'Nessun risultato. Prova con una parola più semplice.';
+    out.innerHTML=res.slice(0,30).map(function(r){var p=r[1];
+      return '<li><a href="'+p.u+'"><strong>'+esc(p.t)+'</strong></a><span>'+snippet(p.x,ts)+'</span></li>';}).join('');
+  }
+  var m=location.search.match(/[?&]q=([^&]*)/);
+  if(m){try{q.value=decodeURIComponent(m[1].replace(/\+/g,' '));}catch(e){}}
+  fetch('/search.json').then(function(r){return r.json()}).then(function(j){data=j;run();});
+  q.addEventListener('input',run);
+})();
+</script>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>
+      <a class="logo" href="/" style="font-size:1.2rem"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58 V32" stroke="#2F5D50" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M32 36 C31 22 20 14 7 16 C7 30 17 41 32 36 Z" fill="#2F5D50"/><path d="M32 29 C33 15 44 7 57 9 C57 23 47 34 32 29 Z" fill="#C8694A"/></svg><span class="word">vega<em>mente</em></span></a>
+      <p style="margin-top:10px;max-width:46ch">La guida italiana indipendente a tutto ciò che è vegan: cibo, moda, cosmetici e casa. Recensioni verificate, nessuna sponsorizzazione nascosta. Parte dei ricavi mantiene una <a href="/chi-siamo/#gatti">piccola colonia felina</a>.</p>
+      <p>© 2026 Vegamente</p>
+    </div>
+    <div>
+      <h4>Categorie</h4>
+      <ul><li><a href="/cibo/">Cibo</a></li><li><a href="/moda/">Moda e scarpe</a></li><li><a href="/cosmetici/">Cosmetici</a></li><li><a href="/casa/">Casa e pulizia</a></li><li><a href="/animali/">Animali domestici</a></li><li><a href="/citta/">Città</a></li><li><a href="/news/">La settimana vegan</a></li><li><a href="/ricette/">Ricette</a></li></ul>
+    </div>
+    <div>
+      <h4>Vegamente</h4>
+      <ul><li><a href="/chi-siamo/">Chi siamo</a></li><li><a href="/come-guadagniamo/">Come guadagniamo</a></li><li><a href="/contatti/">Contatti</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/cookie/">Cookie</a></li></ul>
+    </div>
+  </div>
+</footer>
+<div class="cookie" role="dialog" aria-label="Consenso cookie">
+  <p>Usiamo solo cookie tecnici. Con il tuo consenso attiviamo statistiche anonime per migliorare il sito. <a href="/cookie/">Dettagli</a></p>
+  <button class="ok" type="button">Accetto</button>
+  <button class="no" type="button">Solo necessari</button>
+</div>
+<script src="/assets/site.js"></script>
+</body>
+</html>

@@ -119,3 +119,13 @@ section{padding:56px 0}
 .gallery{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin:18px 0 26px}
 .gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius);border:1px solid var(--line)}
 @media (max-width:520px){.gallery{grid-template-columns:1fr}}
+
+/* ricerca */
+.search-box input,.search-page input{font:inherit;border:1px solid var(--line);border-radius:999px;padding:10px 16px;background:#fff;color:var(--ink);min-height:44px;width:170px}
+.search-page input{width:100%;font-size:1.1rem;margin:12px 0}
+.search-box input:focus,.search-page input:focus{outline:2px solid var(--green);outline-offset:1px}
+.results{list-style:none;padding:0;margin:16px 0}
+.results li{padding:14px 0;border-bottom:1px solid var(--line)}
+.results li a{font-size:1.08rem}
+.results li span{display:block;color:var(--muted);font-size:.93rem;margin-top:4px}
+@media (max-width:640px){.search-box,.search-box input{width:100%}}
